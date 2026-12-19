@@ -1,0 +1,2 @@
+# Plotly.js 3.7.0 is bundled. urllib3 is used by the parallel download helpers.
+urllib3==2.8.1

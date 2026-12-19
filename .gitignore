@@ -1,0 +1,11 @@
+.venv/
+.idea/
+__pycache__/
+*.pyc
+.DS_Store
+.env*
+*.log
+reports/
+data/*
+!data/sample/
+*.zip

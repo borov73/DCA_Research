@@ -1,0 +1,218 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DCA · Монеты</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f7fa;color:#192637;font:15px -apple-system,BlinkMacSystemFont,Arial,sans-serif;font-variant-numeric:tabular-nums}main{max-width:1150px;margin:auto;padding:36px 24px}header,.bar,nav,.coin,.info{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,.bar,.info{justify-content:space-between}h1{font-size:28px;letter-spacing:-.8px;margin:0}h1 span{color:#087864}p{color:#586779;line-height:1.55;margin:9px 0 18px;font-size:14px}button,input{font:inherit;color:inherit;border:0;background:none}button{cursor:pointer;padding:0}input{width:205px;padding:10px 14px;border:1px solid #dfe4ea;background:white;border-radius:10px}nav{background:#e8ecf1;padding:4px;gap:2px;border-radius:11px}nav button{font-weight:550;font-size:14px;padding:8px 13px;border-radius:8px}nav button.selected{background:#173449;color:white}nav button:hover:not(.selected){background:#fff8}#meta{font-size:13px;margin:14px 0;color:#586779}.list{background:white;border:1px solid #e1e6eb;border-radius:14px}table{width:100%;border-spacing:0;text-align:right}th{position:sticky;top:0;background:#f0f3f6;color:#536477;font-size:13px;z-index:2}th,td{padding:14px 16px;white-space:nowrap}th:first-child,td:first-child{text-align:left}th:first-child{border-radius:14px 0 0 0}th:last-child{border-radius:0 14px 0 0}td{border-top:1px solid #edf0f3}tr.item{cursor:pointer}tr.item:hover,tr.open{background:#f0faf8}tr.open td:first-child{box-shadow:inset 3px 0 #087864}.coin{flex-wrap:nowrap;font-weight:650;gap:10px}.coin img,.logo{width:28px;height:28px;border-radius:50%;object-fit:contain}.logo{background:#e7edf5;display:grid;place-items:center}.num{font-size:12px;color:#7a8798;width:27px;font-weight:400}.pos{color:#00765c}.neg{color:#bd3c39}.gain{font-weight:600}.panel td{white-space:normal;padding:18px 22px}.info{font-size:14px}.info span{color:#5d6e80}#plot{height:clamp(300px,44vh,480px)}.panel p{font-size:13px;margin:8px 0 0}.arrow{color:#788a9c;font-size:18px}#empty{text-align:center;padding:16px}#fallback{font-size:20px}footer{margin-top:14px;color:#697889;font-size:13px;line-height:1.6}
+@media(max-width:900px){th,td{padding:12px 8px}main{padding:20px 10px}.num{display:none}.coin{gap:6px}body{font-size:14px}}
+@media(max-width:740px){.cap,.cost,.arrow{display:none}nav button{font-size:13px;padding:8px 9px}.panel td{padding:12px 6px}input{width:100%}.coin img,.logo{width:20px;height:20px}th,td{padding:12px 5px}th{font-size:11px}body{font-size:13px}}
+@media(max-width:490px){.buys{display:none}.coin{font-size:12px;max-width:110px;white-space:normal;overflow-wrap:anywhere}.coin img{flex-shrink:0}nav button{padding:8px 6px}}
+
+[hidden]{display:none!important}#tabs{width:fit-content;margin-bottom:22px}#tabs button{padding:10px 18px;font-size:15px}
+input[type=checkbox]{width:16px;height:16px;flex-shrink:0;cursor:pointer;accent-color:#087864;margin:0}
+.pick{display:flex;align-items:center;gap:12px}
+#jump,#up,#example,summary{color:#087864;font-weight:600;cursor:pointer}#jump{float:right;margin-top:12px}
+#ranking{padding-top:24px}#ranking h2,#portfolio h2{font-size:20px;margin:6px 0}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:14px 0}
+article,#totals{background:white;border:1px solid #dfe4ea;border-radius:14px;padding:18px;margin-top:14px}
+.pair article{margin:0}.pair h3{margin:0 0 10px;font-size:16px}.pair button{width:100%;display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-top:1px solid #edf0f3}.pair button:hover{background:#f0faf8}
+.asset,.stats,#options{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.asset,.stats{justify-content:space-between}.stats{margin:14px 0;color:#526174}.stats b{margin-left:5px;color:#192637}.stats b.neg{color:#bd3c39}.stats b.pos{color:#00765c}
+#options label{display:flex;align-items:center;gap:6px;cursor:pointer}#options{margin:16px 0}
+.asset input[type=number]{width:104px;text-align:right;font-size:16px}
+#totals{background:#e8f4f1;border-color:#cfe6e1}#totals .stats{margin-top:0}
+.history{overflow:auto}#portfolio small{color:#4b6064}
+@media(max-width:740px){.pair{grid-template-columns:1fr}.pick{gap:4px}#jump{float:none}article{padding:12px}.asset{gap:6px}.stats{font-size:13px}}
+</style>
+<main><a id="fallback" href="../reports/vision.html">Открыть готовый отчёт с данными →</a>
+<nav id="tabs"><button class="selected" id="marketTab">Монеты</button><button id="portfolioTab">Мой портфель</button></nav>
+<section id="market"><header><h1>DCA <span>+30%</span> · Монеты</h1><input type="search" id="search" placeholder="Поиск по тикеру" aria-label="Поиск по тикеру"></header>
+<p>1 000 USDT в начале месяца. При +30% продаём всё и начинаем заново со следующего месяца.</p>
+<div class="bar"><nav id="top" aria-label="Капитализация"></nav><nav id="type"><button id="mark"></button><button>Только продажи +30%</button></nav></div>
+<button id="jump">К рейтингу ↓</button><div id="meta"></div>
+<div class="list"><table><thead><tr id="labels"></tr></thead><tbody id="rows"></tbody></table><p id="empty" hidden>Монет не найдено. Измените поиск или выберите «Все».</p></div>
+<section id="ranking"><div class="bar"><h2 id="rankTitle"></h2><nav id="limits"><button value="5">Топ 5</button><button value="10">Топ 10</button></nav></div>
+<div class="pair"><article><h3 class="pos">Самые прибыльные</h3><div id="wins"></div></article><article><h3 class="neg">Самые убыточные</h3><div id="losses"></div></article></div><button id="up">К списку ↑</button></section>
+<footer>Топ по оценочной капитализации на конец периода среди пар с покупками. Все суммы в USDT. Доходность считается от суммы покупок. Комиссии и проскальзывание не учтены.</footer></section>
+<section id="portfolio" hidden><div class="bar"><h2>Мой портфель</h2><input type="search" id="find" placeholder="Добавить по тикеру" aria-label="Добавить монету"></div>
+<p id="period"></p><div id="options"></div><button id="example">Попробовать пример · SOL 5, BTC 15, ETH 20</button>
+<div id="totals"></div><div id="assets"></div>
+<footer>Суммы в USDT. Каждый цикл начинается с первой покупки и заканчивается продажей всей позиции по +30%. Оценка учитывает остаток по последней доступной цене. Она не считается продажей. Взнос одинаковый для всех месяцев истории выбранной монеты. Комиссии и минимальный размер ордера не учитываются.</footer></section></main>
+<script>/*LIB*/</script>
+<script>
+const report=/*DATA*/null
+if(report){
+const $=id=>document.getElementById(id),fmt=(x,n=0)=>x.toLocaleString('ru-RU',{maximumFractionDigits:n}),signed=(x,n=2)=>(x>0?'+':'')+fmt(x,n),tone=x=>x<0?'neg':x>0?'pos':'',date=t=>t.slice(0,10).split('-').reverse().join('.')
+const cap=v=>!v?'—':v>=1e9?fmt(v/1e9,2)+' млрд':fmt(v/1e6,2)+' млн'
+const cols=[['s','Монета'],['cap','Капитализация'],['cost','Вложено'],['buys','Покупки'],['cycles','Продажи'],['pnl','Прибыль'],['roi','Доход, %']]
+let topN=0,closed=false,key='cap',dir=-1,selected='',generation=0,shown=[]
+$('fallback').remove()
+$('mark').textContent='Итог на '+date(report.end)
+$('top').innerHTML=[0,10,20,50,100].map(n=>'<button value="'+n+'">'+(n?'Топ '+n:'Все')+'</button>').join('')
+for(const b of $('top').children)b.onclick=()=>{topN=+b.value;key='cap';dir=-1;reset()}
+;[...$('type').children].forEach((b,i)=>b.onclick=()=>{closed=!!i;reset()})
+$('search').oninput=reset
+function reset(){selected='';draw()}
+function draw(){
+ clearChart()
+ for(const b of $('top').children)b.classList.toggle('selected',+b.value===topN)
+ ;[...$('type').children].forEach((b,i)=>b.classList.toggle('selected',!!i===closed))
+ const q=$('search').value.trim().toUpperCase()
+ let list=report.rows.filter(c=>!closed||c.cycles)
+ if(topN)list=list.filter(c=>c.cap).slice(0,topN)
+ shown=list.map((c,i)=>{
+ const buys=closed?Math.round(c.realized/300):c.buys,pnl=closed?c.realized:c.pnl
+ return {...c,rank:i+1,buys,pnl,cost:buys*1000,roi:pnl/(buys*10)}
+ }).filter(c=>c.s.includes(q))
+ shown.sort((a,b)=>a[key]==null?+(b[key]!=null):b[key]==null?-1:dir*((a[key]>b[key])-(a[key]<b[key])))
+ $('labels').innerHTML=cols.map(([k,t])=>'<th class="'+k+'"><button>'+t+(k===key?(dir>0?' ↑':' ↓'):'')+'</button></th>').join('')+'<th class="arrow"></th>'
+ ;[...$('labels').querySelectorAll('button')].forEach((b,i)=>b.onclick=()=>{let k=cols[i][0];dir=k===key?-dir:k==='s'?1:-1;key=k;reset()})
+ $('meta').textContent='Монет — '+shown.length+'  ·  Галочка добавляет в портфель. Тикер открывает график. '+(closed?'Только завершённые циклы.':'Остаток оценён по последней цене, включая неактивные пары.')
+ $('empty').hidden=!!shown.length
+ $('rows').innerHTML=shown.map(c=>{
+ let s=c.s.slice(0,-4),ico=c.logo?'<img loading="lazy" alt="" src="'+c.logo+'">':'<span class="logo">'+s[0]+'</span>'
+ return '<tr class="item"><td><div class="pick">'+check(c.s)+'<button class="coin"><span class="num">'+c.rank+'</span>'+ico+s+'</button></div></td><td class="cap">'+cap(c.cap)+'</td><td class="cost">'+fmt(c.cost)+'</td><td class="buys">'+c.buys+'</td><td>'+c.cycles+'</td><td class="gain '+tone(c.pnl)+'">'+signed(c.pnl)+'</td><td class="'+tone(c.roi)+'">'+signed(c.roi)+'%</td><td class="arrow">⌄</td></tr>'
+ }).join('')
+ ;[...$('rows').rows].forEach((tr,i)=>tr.onclick=ev=>{if(!ev.target.matches('input'))expand(tr,shown[i])})
+ winners()
+}
+function clearChart(){
+ generation++
+ if($('plot'))Plotly.purge('plot')
+ $('panel')?.remove()
+ const old=document.querySelector('tr.open')
+ if(old){old.classList.remove('open');old.lastChild.textContent='⌄'}
+}
+async function expand(tr,c){
+ clearChart()
+ if(selected===c.s){selected='';return}
+ selected=c.s
+ const ticket=generation
+ tr.classList.add('open');tr.lastChild.textContent='⌃'
+ const e=closed?c.events.slice(0,c.events.map(r=>r[1]).lastIndexOf('SELL')+1):c.events
+ const tail=e.at(-1)[1]==='BUY'
+ const note=tail?'Продажи '+signed(c.realized)+' USDT　·　Остаток на '+date(c.last)+' '+signed(c.unrealized)+' USDT':'Прибыль от продаж '+signed(c.realized)+' USDT'
+ tr.insertAdjacentHTML('afterend','<tr class="panel" id="panel"><td colspan="8"><div class="info"><strong>'+c.s.slice(0,-4)+' / USDT</strong><span>'+note+'</span><button id="close" aria-label="Закрыть график">✕</button></div><div id="plot"></div><p>'+(c.active?'':'Пара неактивна. Последняя цена от '+date(c.last)+'. ' )+'Продажа по цели при касании максимумом часа. Линия цены показывает закрытия. Время UTC.</p></td></tr>')
+ $('close').onclick=()=>tr.click()
+ if(tr.getBoundingClientRect().top>innerHeight*.28||tr.getBoundingClientRect().top<44){tr.style.scrollMarginTop='54px';tr.scrollIntoView({block:'start'})}
+ let p=c.prices
+ if(c.hourly&&window.DecompressionStream){
+ try{
+ const bytes=Uint8Array.from(atob(c.hourly),v=>v.charCodeAt(0))
+ const vals=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).json()
+ if(ticket!==generation)return
+ p=vals.map((v,i)=>[new Date(1000*(c.firstBar+3600*i)).toISOString().slice(0,16).replace('T',' '),v])
+ }catch{}
+ }
+ if(ticket!==generation)return
+ let traces=[{x:p.map(a=>a[0]),y:p.map(a=>a[1]),mode:'lines',line:{color:'#5676aa',width:1.35},name:'Цена',hovertemplate:'%{x}<br>%{y:.8~g} USDT<extra>Цена</extra>'}]
+ const x=[],avg=[]
+ for(const [t,side,price,mean] of e){
+   x.push(t);avg.push(mean)
+   if(side==='SELL'){x.push(t);avg.push(null)}
+ }
+ if(tail){x.push(c.last);avg.push(avg.at(-1))}
+ const targets=avg.map(v=>v===null?null:v*1.3)
+ const levels={x,mode:'lines',connectgaps:false}
+ traces.push({...levels,y:avg,name:'Средняя входа',line:{shape:'hv',color:'#8460b4',width:1.55},customdata:targets,hovertemplate:'Средняя %{y:.8~g} USDT<br>Цель +30% · %{customdata:.8~g} USDT<extra></extra>'})
+ traces.push({...levels,y:targets,name:'Цель +30%',line:{shape:'hv',color:'#b18a3d',width:1.6,dash:'dot'},customdata:avg,hovertemplate:'Цель +30% · %{y:.8~g} USDT<br>Средняя %{customdata:.8~g} USDT<extra></extra>'})
+ for(const buy of [true,false]){
+ const z=e.filter(a=>a[1]===(buy?'BUY':'SELL'))
+ if(!z.length)continue
+ traces.push({x:z.map(a=>a[0]),y:z.map(a=>a[2]),mode:'markers',name:buy?'Покупка':'Продажа +30%',marker:{symbol:buy?'triangle-up':'triangle-down',size:buy?11:14,color:buy?'#008763':'#de5047',line:{width:1,color:'white'}},customdata:z.map(a=>buy?'Покупка на 1 000 USDT<br>Средняя '+Number(a[3].toPrecision(7)):'Прибыль +'+fmt(a[4]*.3)+' USDT'),hovertemplate:'%{x|%d.%m.%Y %H:%M}<br>Цена %{y:.8~g}<br>%{customdata}<extra></extra>'})
+ }
+ Plotly.newPlot('plot',traces,{margin:{l:55,r:14,t:8,b:35},font:{family:'Arial',color:'#51647a'},legend:{orientation:'h',y:1.02,yanchor:'bottom'},xaxis:{type:'date',gridcolor:'#edf0f3',automargin:true},yaxis:{gridcolor:'#edf0f3',automargin:true},hovermode:'closest'},{responsive:true,displaylogo:false,scrollZoom:false,modeBarButtonsToRemove:['select2d','lasso2d']})
+}
+const byId=new Map(report.rows.map(c=>[c.s,c])),chosen=new Map(),storage='dca-portfolio-v1'
+try{for(const [id,v] of JSON.parse(localStorage.getItem(storage)||'[]'))if(byId.has(id)&&Number.isFinite(v)&&v>0)chosen.set(id,v)}catch{}
+const ticker=s=>s.slice(0,-4),badge=c=>c.logo?'<img alt="" src="'+c.logo+'">':''
+function remember(){
+ $('portfolioTab').textContent='Мой портфель'+(chosen.size?' · '+chosen.size:'')
+ try{localStorage.setItem(storage,JSON.stringify([...chosen]))}catch{}
+}
+function choose(id,on,amount=10){
+ if(on)chosen.set(id,amount);else chosen.delete(id)
+ remember()
+ document.querySelectorAll('input[data-pick]').forEach(x=>{if(x.dataset.pick===id)x.checked=on})
+ if(!$('portfolio').hidden)portfolio()
+}
+function check(id){
+ return '<input type="checkbox" data-pick="'+id+'" aria-label="В портфель '+ticker(id)+'" '+(chosen.has(id)?'checked':'')+'>'
+}
+document.addEventListener('change',ev=>{const el=ev.target;if(el.dataset.pick)choose(el.dataset.pick,el.checked)})
+function tab(port){
+ clearChart();selected=''
+ $('market').hidden=port;$('portfolio').hidden=!port
+ $('portfolioTab').classList.toggle('selected',port);$('marketTab').classList.toggle('selected',!port)
+ if(port)portfolio()
+}
+$('marketTab').onclick=()=>tab(false)
+$('portfolioTab').onclick=()=>tab(true)
+let limit=5
+function winners(){
+ $('ranking').hidden=!shown.length
+ $('rankTitle').textContent=(topN?'Топ '+topN:'Все монеты')+' · результат в USDT'
+ for(const b of $('limits').children)b.classList.toggle('selected',+b.value===limit)
+ for(const sign of [1,-1]){
+  const el=$(sign>0?'wins':'losses')
+  let arr=shown.filter(c=>c.pnl*sign>0).sort((a,b)=>sign*(b.pnl-a.pnl)).slice(0,limit)
+  el.innerHTML=arr.map((c,i)=>'<button><span class="coin">'+(i+1)+' '+badge(c)+ticker(c.s)+'</span><strong class="'+tone(c.pnl)+'">'+signed(c.pnl)+'</strong></button>').join('')||'<p>'+(sign>0?'Прибыльных монет нет.':closed?'Учтены только продажи по +30%.':'Убыточных монет нет.')+'</p>'
+  ;[...el.children].forEach((btn,i)=>btn.onclick=()=>{if(!arr[i])return;const tr=$('rows').querySelectorAll('tr.item')[shown.indexOf(arr[i])];if(selected!==arr[i].s)tr.click();tr.style.scrollMarginTop='56px';tr.scrollIntoView()})
+ }
+}
+for(const b of $('limits').children)b.onclick=()=>{limit=+b.value;winners()}
+$('jump').onclick=()=>$('ranking').scrollIntoView()
+$('up').onclick=()=>$('tabs').scrollIntoView()
+function picker(){
+ const q=$('find').value.trim().toUpperCase()
+ let options=report.rows.filter(c=>!chosen.has(c.s)&&c.s.includes(q))
+ options.sort((a,b)=>Number(ticker(b.s)===q)-Number(ticker(a.s)===q))
+ $('options').innerHTML=options.slice(0,q?12:6).map(c=>'<label>'+check(c.s)+ticker(c.s)+'</label>').join('')||(q?'Нет других совпадений':'')
+}
+$('find').oninput=picker
+$('example').onclick=()=>{
+ for(const [id,v] of [['SOLUSDT',5],['BTCUSDT',15],['ETHUSDT',20]])if(byId.has(id)&&!chosen.has(id))choose(id,true,v)
+}
+function cycles(c,v){
+ const out=[]
+ let start,n=0
+ for(const [t,side] of c.events){
+  if(side==='BUY'){if(!n)start=t;n++}
+  else{out.push({start,end:t,n,cost:n*v,gain:n*v*.3,hit:true});n=0}
+ }
+ if(n)out.push({start,end:c.last,n,cost:n*v,gain:c.unrealized*v/1000,hit:false})
+ return out
+}
+function portfolio(){
+ picker()
+ $('example').hidden=!!chosen.size
+ $('assets').innerHTML=[...chosen].map(([s,v],i)=>{
+ const c=byId.get(s)
+ return '<article><div class="asset"><label class="coin">'+check(s)+badge(c)+ticker(s)+'</label><label><input id="v'+i+'" type="number" step="0.01" min="0.01" value="'+v+'" aria-label="'+ticker(s)+' в месяц"> USDT / мес.</label></div><div id="stat'+i+'"></div><details><summary>Посмотреть циклы</summary><div id="history'+i+'" class="history"></div></details></article>'
+ }).join('')
+ ;[...chosen.keys()].forEach((s,i)=>{
+ const el=$('v'+i)
+ el.oninput=()=>{
+ if(el.validity.valid&&el.valueAsNumber>0){chosen.set(s,el.valueAsNumber);remember();calculate()}
+ else $('totals').textContent='Введите положительный взнос с точностью до 0,01 USDT.'
+ }
+ el.onblur=()=>{el.value=chosen.get(s);calculate()}
+ })
+ calculate()
+}
+function calculate(){
+ let paid=0,pnl=0,hits=0,monthly=0,real=0
+ ;[...chosen].forEach(([s,v],i)=>{
+ const c=byId.get(s),list=cycles(c,v),cost=c.buys*v,net=c.pnl*v/1000
+ paid+=cost;pnl+=net;hits+=c.cycles;monthly+=v;real+=c.realized*v/1000
+ $('stat'+i).innerHTML='<div class="stats"><span>Вложено <b>'+fmt(cost,2)+'</b></span><span>Итог <b class="'+tone(net)+'">'+signed(net)+' USDT</b></span><span>Цель +30% <b>'+c.cycles+' из '+list.length+' циклов</b></span></div>'
+ const days=(a,b)=>((Date.parse(b.replace(' ','T')+'Z')-Date.parse(a.replace(' ','T')+'Z'))/86400000)
+ const dur=list.filter(r=>r.hit).map(r=>days(r.start,r.end))
+ $('history'+i).innerHTML='<p>'+(dur.length?'В среднем до цели '+fmt(dur.reduce((a,b)=>a+b)/dur.length,1)+' дн. · ':'')+'Покупок за период — '+c.buys+'. '+(c.active?'':'Пара неактивна. Оценка по последней цене.')+'</p><table><thead><tr><th>Цикл</th><th>Период</th><th>Покупок</th><th>Вложено</th><th>Выход</th><th>Итог</th></tr></thead><tbody>'+list.map((r,j)=>'<tr><td>'+(j+1)+'</td><td>'+date(r.start)+' — '+date(r.end)+'</td><td>'+r.n+'</td><td>'+fmt(r.cost,2)+'</td><td>'+(r.hit?'+30%':'Оценка')+'</td><td class="'+tone(r.gain)+'">'+signed(r.gain)+'</td></tr>').join('')+'</tbody></table>'
+ })
+ $('totals').innerHTML=chosen.size?'<div class="stats"><span>В месяц <b>'+fmt(monthly,2)+'</b></span><span>Вложено <b>'+fmt(paid,2)+'</b></span><span>Продаж по +30% <b>'+hits+'</b></span><span>Итог <b class="'+tone(pnl)+'">'+signed(pnl)+' USDT ('+signed(100*pnl/paid)+'%)</b></span></div><small>От продаж '+signed(real)+' USDT　·　Переоценка остатков '+signed(pnl-real)+' USDT</small>':'Отметьте монеты здесь или в основном списке. Начальный взнос — 10 USDT в месяц на монету.'
+}
+remember()
+
+$('period').textContent='01.01.2023 — '+date(report.end)+' · Повторные циклы +30%. Покупки начинаются с первого доступного начала месяца. Фильтры списка здесь не действуют.'
+draw()
+}
+</script></html>
