@@ -2,6 +2,21 @@ import argparse, csv, json, time, gzip, base64
 import snapshot
 from source import ROOT, START, stamp, sources, DATA
 
+def low_index(bars):
+    """First and successively lower closes between two potential purchases."""
+    records = []
+    floor = 0
+    for t, (o, h, l, close, volume) in bars:
+        if not volume:
+            continue
+        if t % 86400 == 0 and time.gmtime(t).tm_mday == 1:
+            floor = float('inf')
+        if close < floor:
+            floor = close
+            records.append([t // 3600, close])
+    return records
+
+
 def period_index(bars):
     """Keep the first touch of every attainable monthly threshold and daily marks."""
     daily = {}
@@ -12,7 +27,7 @@ def period_index(bars):
             continue
         day = t // 86400
         if day not in daily:
-            current = stamp(t)[:7]
+            current = time.gmtime(t)[:2]
             if current != month:
                 month, peak = current, 0
         # The target changes only at month boundaries. A lower high cannot
@@ -113,7 +128,7 @@ def main(sample, cached=False):
                 closes=[None]*((bars[-1][0]-bars[0][0])//3600+1)
                 for t,b in bars: closes[(t-bars[0][0])//3600]=b[3] if b[4] else None
                 hourly=base64.b64encode(gzip.compress(json.dumps(closes,separators=(',',':')).encode(),compresslevel=2,mtime=0)).decode()
-            coins[s]=dict(status=status,highs=highs,prices=prices,modes=data,last=stamp(last_t),count=len(bars),
+            coins[s]=dict(status=status,mins=low_index(bars),highs=highs,prices=prices,modes=data,last=stamp(last_t),count=len(bars),
                           cap=cap,firstBar=bars[0][0],hourly=hourly,notes=issues.get(s,[]))
     except Exception as e:
         issues['catalog']=[str(e)]

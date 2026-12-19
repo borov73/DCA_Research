@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import patch
 import source
-from run import simulate, START, period_index
+from run import simulate, START, period_index, low_index
 
 class Tests(unittest.TestCase):
     def run_case(self, seq, repeat=True, inactive=False):
@@ -16,6 +16,11 @@ class Tests(unittest.TestCase):
         self.assertEqual(highs, [[START//3600+i, h] for i,h in [(0,10),(2,12),(744,8)]])
         self.assertEqual(marks, [['2023-01-01 02:00',4], ['2023-01-02 00:00',6],
                                  ['2023-02-01 01:00',1]])
+
+    def test_running_lows(self):
+        bars = [(START + i*3600, (1, 10, 1, close, vol)) for i,close,vol in [
+            (0,7,1),(1,8,1),(2,5,1),(3,3,0),(744,9,1),(745,6,1)]]
+        self.assertEqual(low_index(bars), [[START//3600+i,c] for i,c in [(0,7),(2,5),(744,9),(745,6)]])
 
     def test_tls(self):
         import ssl
