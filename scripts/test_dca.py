@@ -1,12 +1,21 @@
 import unittest
 from unittest.mock import patch
 import source
-from run import simulate, START
+from run import simulate, START, period_index
 
 class Tests(unittest.TestCase):
     def run_case(self, seq, repeat=True, inactive=False):
         self.book=[[0.]*1600 for _ in range(3)]
         return simulate([(START+i*3600,(o,h,o,o,1)) for i,o,h in seq],repeat,START+1600*3600,inactive,self.book)
+
+    def test_period_index(self):
+        bars = [(START + i*3600, (1, h, 1, close, v)) for i,h,close,v in [
+            (0,10,2,1), (1,7,3,1), (2,12,4,1), (23,15,5,0),
+            (24,9,6,1), (744,8,7,1), (745,8,1,1)]]
+        highs, marks = period_index(bars)
+        self.assertEqual(highs, [[START//3600+i, h] for i,h in [(0,10),(2,12),(744,8)]])
+        self.assertEqual(marks, [['2023-01-01 02:00',4], ['2023-01-02 00:00',6],
+                                 ['2023-02-01 01:00',1]])
 
     def test_tls(self):
         import ssl

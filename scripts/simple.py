@@ -10,8 +10,8 @@ def render(payload):
         r=c['modes'][1]
         if not r['buys']: continue
         rows.append(dict(s=symbol,logo=icons.get(symbol),active=c['status']!='Неактивна',
-                         **{k:c.get(k) for k in ('cap','prices','last','firstBar','hourly')},
+                         **{k:c.get(k) for k in ('cap','highs','prices','last','firstBar','hourly')},
                          **{k:r[k] for k in ('events','realized','pnl','unrealized','buys','cycles')}))
     rows.sort(key=lambda r: (-(r['cap'] or 0),r['s']))
     raw=json.dumps(dict(end=payload['end'],rows=rows),ensure_ascii=False,separators=(',',':')).replace('</','<\\/')
-    return (here/'template.html').read_text().replace('/*LIB*/',(here/'plotly.min.js').read_text()).replace('/*DATA*/null',raw)
+    return (here/'template.html').read_text().replace('/*PERIOD*/',(here/'period.js').read_text()).replace('/*LIB*/',(here/'plotly.min.js').read_text()).replace('/*DATA*/null',raw)

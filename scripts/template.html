@@ -21,6 +21,15 @@ article,#totals{background:white;border:1px solid #dfe4ea;border-radius:14px;pad
 #totals{background:#e8f4f1;border-color:#cfe6e1}#totals .stats{margin-top:0}
 .history{overflow:auto}#portfolio small{color:#4b6064}
 @media(max-width:740px){.pair{grid-template-columns:1fr}.pick{gap:4px}#jump{float:none}article{padding:12px}.asset{gap:6px}.stats{font-size:13px}}
+
+.dates{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:15px 0 0;color:#526174;font-size:14px}
+.dates input{width:auto;padding:6px 8px;font-size:14px;color:#192637}
+.dates button{color:#087864;font-weight:550}
+#modeNote,.hint{font-size:13px;margin:9px 0 12px}
+#endMode{width:fit-content;margin-top:18px}
+.history td,.history th{padding:12px 9px;font-size:14px}
+[aria-invalid=true]{border-color:#bd3c39}
+@media(max-width:520px){.dates{gap:7px}.dates input{padding:5px 2px;font-size:13px}.dates button{font-size:13px}#endMode button{font-size:12px}}
 </style>
 <main><a id="fallback" href="../reports/vision.html">Открыть готовый отчёт с данными →</a>
 <nav id="tabs"><button class="selected" id="marketTab">Монеты</button><button id="portfolioTab">Мой портфель</button></nav>
@@ -34,8 +43,9 @@ article,#totals{background:white;border:1px solid #dfe4ea;border-radius:14px;pad
 <footer>Топ по оценочной капитализации на конец периода среди пар с покупками. Все суммы в USDT. Доходность считается от суммы покупок. Комиссии и проскальзывание не учтены.</footer></section>
 <section id="portfolio" hidden><div class="bar"><h2>Мой портфель</h2><input type="search" id="find" placeholder="Добавить по тикеру" aria-label="Добавить монету"></div>
 <p id="period"></p><div id="options"></div><button id="example">Попробовать пример · SOL 5, BTC 15, ETH 20</button>
-<div id="totals"></div><div id="assets"></div>
-<footer>Суммы в USDT. Каждый цикл начинается с первой покупки и заканчивается продажей всей позиции по +30%. Оценка учитывает остаток по последней доступной цене. Она не считается продажей. Взнос одинаковый для всех месяцев истории выбранной монеты. Комиссии и минимальный размер ордера не учитываются.</footer></section></main>
+<nav id="endMode" aria-label="Последний цикл"><button>До конца периода</button><button>До последней продажи +30%</button></nav>
+<p id="modeNote"></p><div id="totals" aria-live="polite"></div><div id="assets"></div>
+<footer>Суммы в USDT. Каждый цикл начинается с первой покупки и заканчивается продажей всей позиции по +30%. Периоды включают обе даты. Взносы в месяц суммируются по настройкам, даже если периоды не пересекаются. Взнос одинаковый для всех месяцев истории выбранной монеты. Комиссии и минимальный размер ордера не учитываются.</footer></section></main>
 <script>/*LIB*/</script>
 <script>
 const report=/*DATA*/null
@@ -171,48 +181,100 @@ $('find').oninput=picker
 $('example').onclick=()=>{
  for(const [id,v] of [['SOLUSDT',5],['BTCUSDT',15],['ETHUSDT',20]])if(byId.has(id)&&!chosen.has(id))choose(id,true,v)
 }
-function cycles(c,v){
- const out=[]
- let start,n=0
- for(const [t,side] of c.events){
-  if(side==='BUY'){if(!n)start=t;n++}
-  else{out.push({start,end:t,n,cost:n*v,gain:n*v*.3,hit:true});n=0}
+/*PERIOD*/
+const minDate='2023-01-01', maxDate=report.end.slice(0,10)
+const ranges=new Map()
+let finished=false
+try {
+ const prefs=JSON.parse(localStorage.getItem('dca-ranges-v1')||'{}')
+ finished=prefs.finished===true
+ for(const [id,a] of prefs.ranges||[]){
+  if(byId.has(id)&&Array.isArray(a)&&a.length===2&&a.every(d=>/^\d{4}-\d\d-\d\d$/.test(d)&&d>=minDate&&d<=maxDate)&&a[0]<=a[1])ranges.set(id,a)
  }
- if(n)out.push({start,end:c.last,n,cost:n*v,gain:c.unrealized*v/1000,hit:false})
- return out
+}catch{}
+function savePeriod(){
+ try{localStorage.setItem('dca-ranges-v1',JSON.stringify({finished,ranges:[...ranges]}))}catch{}
 }
+function setMode(done){
+ finished=done
+ ;[...$('endMode').children].forEach((el,i)=>{
+  el.classList.toggle('selected',!!i===done)
+  el.setAttribute('aria-pressed',String(!!i===done))
+ })
+ $('modeNote').textContent=done?'В итог входят только циклы, закрытые по +30%. Покупки после последней продажи исключены задним числом.':'После продажи снова покупаем с нового месяца. Остаток оценивается по последней цене к концу периода.'
+ savePeriod()
+ if(!$('portfolio').hidden)calculate()
+}
+;[...$('endMode').children].forEach((el,i)=>el.onclick=()=>setMode(!!i))
+setMode(finished)
 function portfolio(){
  picker()
  $('example').hidden=!!chosen.size
  $('assets').innerHTML=[...chosen].map(([s,v],i)=>{
- const c=byId.get(s)
- return '<article><div class="asset"><label class="coin">'+check(s)+badge(c)+ticker(s)+'</label><label><input id="v'+i+'" type="number" step="0.01" min="0.01" value="'+v+'" aria-label="'+ticker(s)+' в месяц"> USDT / мес.</label></div><div id="stat'+i+'"></div><details><summary>Посмотреть циклы</summary><div id="history'+i+'" class="history"></div></details></article>'
+ const c=byId.get(s),[from,to]=ranges.get(s)||[minDate,maxDate]
+ return `<article>
+  <div class="asset"><label class="coin">${check(s)}${badge(c)}${ticker(s)}</label>
+  <label><input id="v${i}" type="number" step="0.01" min="0.01" value="${v}" aria-label="${ticker(s)} в месяц"> USDT / мес.</label></div>
+  <div class="dates"><label>С <input type="date" id="a${i}" value="${from}" min="${minDate}" max="${maxDate}" required></label>
+  <label>По <input type="date" id="b${i}" value="${to}" min="${minDate}" max="${maxDate}" required></label>
+  <button id="reset${i}">Весь период</button></div>
+  <div id="stat${i}"></div><details id="detail${i}"><summary>Циклы DCA</summary><div id="history${i}" class="history"></div></details></article>`
  }).join('')
  ;[...chosen.keys()].forEach((s,i)=>{
- const el=$('v'+i)
+ const el=$('v'+i),a=$('a'+i),b=$('b'+i)
+ el.required=true
  el.oninput=()=>{
- if(el.validity.valid&&el.valueAsNumber>0){chosen.set(s,el.valueAsNumber);remember();calculate()}
- else $('totals').textContent='Введите положительный взнос с точностью до 0,01 USDT.'
+ if(el.validity.valid&&el.valueAsNumber>0){chosen.set(s,el.valueAsNumber);remember()}
+ calculate()
  }
  el.onblur=()=>{el.value=chosen.get(s);calculate()}
+ a.onchange=b.onchange=()=>{
+ if(a.validity.valid&&b.validity.valid&&a.value<=b.value){
+ ranges.set(s,[a.value,b.value]);savePeriod()
+ }
+ calculate()
+ }
+ $('reset'+i).onclick=()=>{a.value=minDate;b.value=maxDate;a.onchange()}
  })
  calculate()
 }
+const px=v=>Number(v.toPrecision(7)).toString()
 function calculate(){
- let paid=0,pnl=0,hits=0,monthly=0,real=0
+ let paid=0,pnl=0,hits=0,monthly=0,real=0,invalid=false
  ;[...chosen].forEach(([s,v],i)=>{
- const c=byId.get(s),list=cycles(c,v),cost=c.buys*v,net=c.pnl*v/1000
- paid+=cost;pnl+=net;hits+=c.cycles;monthly+=v;real+=c.realized*v/1000
- $('stat'+i).innerHTML='<div class="stats"><span>Вложено <b>'+fmt(cost,2)+'</b></span><span>Итог <b class="'+tone(net)+'">'+signed(net)+' USDT</b></span><span>Цель +30% <b>'+c.cycles+' из '+list.length+' циклов</b></span></div>'
- const days=(a,b)=>((Date.parse(b.replace(' ','T')+'Z')-Date.parse(a.replace(' ','T')+'Z'))/86400000)
- const dur=list.filter(r=>r.hit).map(r=>days(r.start,r.end))
- $('history'+i).innerHTML='<p>'+(dur.length?'В среднем до цели '+fmt(dur.reduce((a,b)=>a+b)/dur.length,1)+' дн. · ':'')+'Покупок за период — '+c.buys+'. '+(c.active?'':'Пара неактивна. Оценка по последней цене.')+'</p><table><thead><tr><th>Цикл</th><th>Период</th><th>Покупок</th><th>Вложено</th><th>Выход</th><th>Итог</th></tr></thead><tbody>'+list.map((r,j)=>'<tr><td>'+(j+1)+'</td><td>'+date(r.start)+' — '+date(r.end)+'</td><td>'+r.n+'</td><td>'+fmt(r.cost,2)+'</td><td>'+(r.hit?'+30%':'Оценка')+'</td><td class="'+tone(r.gain)+'">'+signed(r.gain)+'</td></tr>').join('')+'</tbody></table>'
+ const c=byId.get(s),a=$('a'+i),b=$('b'+i),details=$('detail'+i),stat=$('stat'+i)
+ const badAmount=!$('v'+i).validity.valid
+ a.setAttribute('aria-invalid',!a.validity.valid||a.value>b.value)
+ b.setAttribute('aria-invalid',!b.validity.valid||a.value>b.value)
+ $('v'+i).setAttribute('aria-invalid',badAmount)
+ if(badAmount||!a.validity.valid||!b.validity.valid||a.value>b.value){
+  invalid=true;details.hidden=true
+  stat.innerHTML='<p class="neg">'+(badAmount?'Введите сумму от 0,01 USDT.':'Проверьте даты. Начало должно быть не позднее конца периода.')+'</p>'
+  return
+ }
+ const {cycles:list,skipped}=simulatePeriod(c,v,a.value,b.value,finished)
+ const completed=list.filter(r=>r.hit)
+ const count=list.reduce((n,r)=>n+r.n,0),cost=count*v,net=list.reduce((n,r)=>n+r.gain,0)
+ paid+=cost;pnl+=net;hits+=completed.length;monthly+=v;real+=completed.reduce((n,r)=>n+r.gain,0)
+ details.hidden=!list.length
+ if(!list.length){
+  stat.innerHTML='<p>'+(skipped?'Цель +30% не достигнута. В этом режиме цикл исключён.':'В этот период не было доступных покупок первого числа.')+'</p>'
+  return
+ }
+ const last=list.at(-1),hint=skipped?'Последний цикл исключён. Покупок в нём — '+skipped+'.':!last.hit?'Остаток оценён на '+date(last.end)+' по цене '+px(last.price)+' USDT.':''
+ stat.innerHTML=`<div class="stats"><span>Вложено <b>${fmt(cost,2)}</b></span><span>Итог <b class="${tone(net)}">${signed(net)} USDT</b></span><span>Покупок <b>${count}</b></span><span>Продаж +30% <b>${completed.length}</b></span></div>`+(hint?'<p class="hint">'+hint+'</p>':'')
+ const mean=completed.length?fmt(completed.reduce((n,r)=>n+r.days,0)/completed.length,1):null
+ details.querySelector('summary').textContent='Циклы DCA · '+list.length
+ $('history'+i).innerHTML=(mean?'<p>В среднем до цели '+mean+' дн.</p>':'')+
+ '<table><thead><tr><th>№</th><th>Период</th><th>Дней</th><th>Покупок</th><th>Вложено</th><th>Средняя</th><th>Продажа / оценка</th><th>Итог, USDT</th></tr></thead><tbody>'+
+ list.map((r,j)=>`<tr><td>${j+1}</td><td title="${r.start} — ${r.end} UTC">${date(r.start)} — ${date(r.end)}</td><td>${fmt(r.days,1)}</td><td>${r.n}</td><td>${fmt(r.cost,2)}</td><td>${px(r.avg)}</td><td>${px(r.price)} · ${r.hit?'+30%':'оценка'}</td><td class="${tone(r.gain)}">${signed(r.gain)}</td></tr>`).join('')+'</tbody></table>'
  })
- $('totals').innerHTML=chosen.size?'<div class="stats"><span>В месяц <b>'+fmt(monthly,2)+'</b></span><span>Вложено <b>'+fmt(paid,2)+'</b></span><span>Продаж по +30% <b>'+hits+'</b></span><span>Итог <b class="'+tone(pnl)+'">'+signed(pnl)+' USDT ('+signed(100*pnl/paid)+'%)</b></span></div><small>От продаж '+signed(real)+' USDT　·　Переоценка остатков '+signed(pnl-real)+' USDT</small>':'Отметьте монеты здесь или в основном списке. Начальный взнос — 10 USDT в месяц на монету.'
+ $('totals').innerHTML=invalid?'Проверьте выделенные поля для расчёта итога.':chosen.size?
+ `<div class="stats"><span>Сумма взносов / мес. <b>${fmt(monthly,2)}</b></span><span>Вложено <b>${fmt(paid,2)}</b></span><span>Продаж +30% <b>${hits}</b></span><span>Итог <b class="${tone(pnl)}">${signed(pnl)} USDT${paid?' ('+signed(100*pnl/paid)+'%)':''}</b></span></div>`+
+ (finished?'<small>Учитываются только завершённые циклы. Доходность каждого из них равна +30% по условию.</small>':'<small>От продаж '+signed(real)+' USDT　·　Переоценка остатков '+signed(pnl-real)+' USDT</small>'):'Отметьте монеты здесь или в основном списке. Начальный взнос — 10 USDT в месяц на монету.'
 }
 remember()
-
-$('period').textContent='01.01.2023 — '+date(report.end)+' · Повторные циклы +30%. Покупки начинаются с первого доступного начала месяца. Фильтры списка здесь не действуют.'
+$('period').textContent='Данные до '+date(report.end)+' включительно. Покупки первого числа в 00:00 UTC. У каждой монеты свой период.'
 draw()
 }
 </script></html>

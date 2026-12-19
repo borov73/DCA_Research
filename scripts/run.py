@@ -2,6 +2,28 @@ import argparse, csv, json, time, gzip, base64
 import snapshot
 from source import ROOT, START, stamp, sources, DATA
 
+def period_index(bars):
+    """Keep the first touch of every attainable monthly threshold and daily marks."""
+    daily = {}
+    records = []
+    month = None
+    for t, (o, high, _, close, volume) in bars:
+        if not volume:
+            continue
+        day = t // 86400
+        if day not in daily:
+            current = stamp(t)[:7]
+            if current != month:
+                month, peak = current, 0
+        # The target changes only at month boundaries. A lower high cannot
+        # be the first crossing of a target that an earlier high missed.
+        if high > peak:
+            records.append([t // 3600, high])
+            peak = high
+        daily[day] = (t, close)
+    return records, [[stamp(t), price] for t, price in daily.values()]
+
+
 def simulate(bars, repeat, end, inactive, book):
     cash=qty=profit=avg=peak=dd=cost=0
     events=[]
@@ -82,16 +104,16 @@ def main(sample, cached=False):
             data=[simulate(bars,m,end,status=='Неактивна',books[m]) for m in range(2)]
             for m,r in enumerate(data):
                 trades.extend([[s,m+1,*e] for e in r['events']])
-            prices=[[stamp(t),b[3]] for t,b in bars if sample or t%86400==82800 or t==bars[-1][0]]
+            highs,prices=period_index(bars)
             last_t,last_bar=next(((t,b) for t,b in reversed(bars) if b[4]),bars[-1])
             cap=round(caps[s]*last_bar[3]) if s in caps and status=='Торгуется' else None
             # The full hourly series is unpacked only for the selected symbol.
             hourly=''
-            if not sample:
+            if bars:
                 closes=[None]*((bars[-1][0]-bars[0][0])//3600+1)
                 for t,b in bars: closes[(t-bars[0][0])//3600]=b[3] if b[4] else None
                 hourly=base64.b64encode(gzip.compress(json.dumps(closes,separators=(',',':')).encode(),compresslevel=2,mtime=0)).decode()
-            coins[s]=dict(status=status,prices=prices,modes=data,last=stamp(last_t),count=len(bars),
+            coins[s]=dict(status=status,highs=highs,prices=prices,modes=data,last=stamp(last_t),count=len(bars),
                           cap=cap,firstBar=bars[0][0],hourly=hourly,notes=issues.get(s,[]))
     except Exception as e:
         issues['catalog']=[str(e)]
